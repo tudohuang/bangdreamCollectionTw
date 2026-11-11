@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, lazy, Suspense }
 import { useEvents } from './hooks/useEvents.js'
 import { usePulse } from './hooks/usePulse.js'
 import { useSongMeta } from './hooks/useSongMeta.js'
+import { usePlans } from './hooks/usePlans.js'
 
 // 首頁與圖鑑一定會用到的直接進主包，其餘按頁面切開
 import ThisMonth from './components/ThisMonth.jsx'
@@ -41,6 +42,8 @@ const YearWall = lazy(() => import('./components/YearWall.jsx'))
 const YearTimeline = lazy(() => import('./components/YearTimeline.jsx'))
 const ChangeLogSection = lazy(() => import('./components/ChangeLogSection.jsx'))
 const Contribute = lazy(() => import('./components/Contribute.jsx'))
+const LivePage = lazy(() => import('./components/LivePage.jsx'))
+const AnnounceLead = lazy(() => import('./components/AnnounceLead.jsx'))
 
 // 主導覽只有四個分頁，各自只負責一件事：
 //   本月＝現在有什麼、資料庫＝查與考古、索引＝人／團／場館、統計＝整體輪廓。
@@ -54,8 +57,8 @@ const PAGE_TABS = [
 const SIMPLE_PAGES = ['people', 'stats', 'me', 'labs', 'songs', 'links']
 // 舊連結（#/pulse）還在外面流通，靜靜導到 Labs
 const PAGE_ALIAS = { pulse: 'labs' }
-// 統計頁的區塊，由上而下：結論與圖表 → 年度時間軸 → 場館 → 只來過一次 → 封面牆 → 更新日誌 → 投稿
-const STATS_SECTIONS = [StatsPanel, YearTimeline, VenueMap, OtherHalf, YearWall, ChangeLogSection, Contribute]
+// 統計頁的區塊，由上而下：結論與圖表 → 年度時間軸 → 場館 → 只來過一次 → 宣布到開演 → 封面牆 → 更新日誌 → 投稿
+const STATS_SECTIONS = [StatsPanel, YearTimeline, VenueMap, OtherHalf, AnnounceLead, YearWall, ChangeLogSection, Contribute]
 
 const scrollToTop = () =>
   requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }))
@@ -73,6 +76,12 @@ export default function App() {
   // 頁首的搜尋框（⌘K 與 / 都跳到這裡）
   const searchRef = useRef(null)
   const [attended, setAttended] = useState(getAttended)
+  // 我要去、購物清單、花費帳本（都只存在這台裝置）
+  const plans = usePlans()
+  // 現場模式（#/live/<id>）：跟子頁一樣疊在頁面上，但不是「某個東西的檔案頁」
+  const [liveId, setLiveId] = useState(null)
+  // 掃搬家 QR 進來的（#/me?restore=…）
+  const [restoreCode, setRestoreCode] = useState('')
   const [dark, setDark] = useState(() =>
     typeof document !== 'undefined' && document.documentElement.classList.contains('dark'))
   const headerRef = useRef(null)
@@ -127,6 +136,12 @@ export default function App() {
         return
       }
       setDetailId(null)
+      if (h.route === 'live') {
+        setProfile(null)
+        setLiveId(h.value)
+        return
+      }
+      setLiveId(null)
       if (['person', 'band', 'org', 'venue', 'series', 'song'].includes(h.route)) {
         setProfile({ kind: h.route, value: h.value })
         return
@@ -140,6 +155,7 @@ export default function App() {
         setFilters({ ...DEFAULT_FILTERS, ...paramsToFilters(h.params) })
       } else if (SIMPLE_PAGES.includes(route)) {
         setPage(route)
+        if (route === 'me' && h.params.restore) setRestoreCode(h.params.restore)
       } else {
         setPage('home')
       }
@@ -201,7 +217,7 @@ export default function App() {
 
   // 每個畫面各自記住捲到哪，回來時放回去 —— App 都是這樣，網頁才會每次都彈回最上面。
   // 這個 effect 跑的時候頁面還沒被捲動，所以 window.scrollY 還是「舊畫面」的位置。
-  const viewKey = profile ? `${profile.kind}:${profile.value}` : page
+  const viewKey = liveId ? `live:${liveId}` : profile ? `${profile.kind}:${profile.value}` : page
   const scrollMem = useRef(new Map())
   const prevView = useRef(viewKey)
 
@@ -216,12 +232,13 @@ export default function App() {
 
   const goPage = (p) => {
     // 點的是目前這一頁 → 回到最上面，跟 App 的分頁列一樣
-    if (p === page && !profile && !detailId) {
+    if (p === page && !profile && !detailId && !liveId) {
       scrollMem.current.set(p, 0)
       return scrollToTop()
     }
     pushedOverlay.current = false
     setProfile(null)
+    setLiveId(null)
     setDetailId(null)
     setPage(p)
     if (p === 'collection') setFilters(DEFAULT_FILTERS)
@@ -335,9 +352,9 @@ export default function App() {
         <AppHeader
           tabs={PAGE_TABS}
           page={page}
-          title={profile ? profile.value : ''}
+          title={liveId ? '現場模式' : profile ? profile.value : ''}
           onGo={goPage}
-          onBack={profile ? closeProfile : null}
+          onBack={liveId ? () => goPage('home') : profile ? closeProfile : null}
           search={page === 'collection' && !profile ? filters.search : ''}
           onSearch={searchFromHeader}
           inputRef={searchRef}
@@ -353,7 +370,13 @@ export default function App() {
       </header>
 
       <main id="main" tabIndex={-1} key={viewKey} className="outline-none view-enter relative z-10 max-w-6xl xl:max-w-[1400px] 2xl:max-w-[1560px] w-full mx-auto px-4 sm:px-8 pt-8 sm:pt-10 pb-28 sm:pb-24 flex-1">
-        {profile ? (
+        {liveId ? (
+          <ErrorBoundary><Suspense fallback={<PageFallback h={520} />}>
+            <LivePage id={liveId} events={events} attended={attended} onToggleAttended={toggleAttended}
+              plans={plans} songMeta={songMeta} onSelect={openDetail} onClose={() => goPage('home')} />
+          </Suspense></ErrorBoundary>
+
+        ) : profile ? (
           <ProfileRoute
             profile={profile}
             events={events}
@@ -414,20 +437,21 @@ export default function App() {
 
         ) : page === 'me' ? (
           <ErrorBoundary><Suspense fallback={<PageFallback h={420} />}>
-            <MePage events={events} attended={attended}
+            <MePage events={events} attended={attended} plans={plans}
+              restoreCode={restoreCode} onRestoreDone={() => { setRestoreCode(''); history.replaceState(null, '', '#/me') }}
               onToggleAttended={toggleAttended} onReplaceAttended={replaceAttended}
               onSelect={openDetail} onBrowse={() => goPage('collection')} />
           </Suspense></ErrorBoundary>
 
         ) : (
           <>
-            <ErrorBoundary><ThisMonth events={events} onSelect={openDetail} onBrowse={browse} /></ErrorBoundary>
+            <ErrorBoundary><ThisMonth events={events} onSelect={openDetail} onBrowse={browse} going={plans.going} /></ErrorBoundary>
           </>
         )}
       </main>
 
       <Footer source={source} updatedAt={updatedAt} onRetry={retry} />
-      <BottomNav tabs={PAGE_TABS} page={profile ? null : page} onGo={goPage} />
+      <BottomNav tabs={PAGE_TABS} page={profile || liveId ? null : page} onGo={goPage} />
       <Analytics />
 
       {detailEvent && (
@@ -444,6 +468,8 @@ export default function App() {
             onNavigate={openDetail}
             pulse={pulse}
             sheetRoster={roster}
+            plans={plans}
+            songMeta={songMeta}
           />
         </Suspense>
       )}

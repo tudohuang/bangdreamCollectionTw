@@ -58,6 +58,18 @@ import Contribute from './src/components/Contribute.jsx'
 import CommandPalette from './src/components/CommandPalette.jsx'
 import UrgentBar from './src/components/UrgentBar.jsx'
 import ResultBar from './src/components/ResultBar.jsx'
+import GoingSection from './src/components/GoingSection.jsx'
+import LivePage from './src/components/LivePage.jsx'
+import LedgerCard from './src/components/LedgerCard.jsx'
+import TransferCard, { RestorePrompt } from './src/components/TransferCard.jsx'
+import AnnounceLead from './src/components/AnnounceLead.jsx'
+import OpenData from './src/components/OpenData.jsx'
+import PreviewSongs from './src/components/PreviewSongs.jsx'
+import Announcements from './src/components/Announcements.jsx'
+import GoodsList from './src/components/GoodsList.jsx'
+import FriendsPage from './src/components/FriendsPage.jsx'
+import { EMPTY_PLANS } from './src/hooks/usePlans.js'
+import { exportFull } from './src/utils/backup.js'
 import PulsePage from './src/components/PulsePage.jsx'
 import LabsPage from './src/components/LabsPage.jsx'
 import OrganizerPage from './src/components/OrganizerPage.jsx'
@@ -94,6 +106,24 @@ import { milestoneMap } from './src/utils/milestones.js'
 import { sortChrono } from './src/utils/context.js'
 
 const noop = () => {}
+
+// 我要去／購物清單／帳本／現場模式用的：一場還沒辦、有周邊、有公告的場次
+const NL = String.fromCharCode(10)
+const roseliaPast = events.find(e => (e.relatedGroups || []).some(g => g.startsWith('Roselia')) && (e.setlist || '').trim()) || events[0]
+const futureOne = {
+  ...roseliaPast, id: 'evt-901', number: 901, stableId: 901, year: 2099,
+  startDate: '2099-02-01', endDate: '2099-02-01', category: '',
+  goods: ['場刊 400', '毛巾 1200', '神秘小卡'].join(NL),
+  extras: { 公告: '2099-01-01 https://x.com/a/status/1' },
+}
+const todayOne = { ...futureOne, id: 'evt-902', number: 902, stableId: 902, startDate: todayStr(), endDate: todayStr() }
+const planEvents = [...events, futureOne, todayOne]
+const plans = {
+  ...EMPTY_PLANS,
+  going: new Set([futureOne.id, todayOne.id]),
+  shopping: { [futureOne.id]: ['場刊'] },
+  ledger: { [events[0].id]: { ticket: 3800, goods: 1200 } },
+}
 // 曲目的替身資料：真資料是 0/59，但那幾頁的有資料狀態也要測
 const songEvents = events.slice(0, 3).map((e, i) => ({
   ...e,
@@ -213,6 +243,24 @@ export const CASES = [
   ['ProfilePage(找不到)', <ProfilePage kind="person" value="不存在的人" events={events} attended={attended} onSelect={noop} onClose={noop} />],
   ['MePage(有紀錄)', <MePage events={events} attended={attended} onToggleAttended={noop} onSelect={noop} onBrowse={noop} />],
   ['MePage(空)', <MePage events={events} attended={new Set()} onToggleAttended={noop} onSelect={noop} onBrowse={noop} />],
+  ['MePage(只有我要去)', <MePage events={planEvents} attended={new Set()} plans={plans} onToggleAttended={noop} onSelect={noop} onBrowse={noop} />],
+  ['MePage(搬家連結)', <MePage events={planEvents} attended={attended} plans={plans} restoreCode={exportFull({ attended, going: plans.going })} onToggleAttended={noop} onSelect={noop} onBrowse={noop} />, { has: ['搬進來', '花費帳本', '換手機搬家', '把這幾場加進行事曆'] }],
+  ['EventDetail(我要去)', <EventDetail event={futureOne} allEvents={planEvents} attended={attended} plans={plans} onToggleAttended={noop} onClose={noop} onNavigate={noop} milestones={[]} />, { has: ['我要去', '預習歌單', '想買', '官方公告', '當天打開現場模式'] }],
+  ['ThisMonth(我要去)', <ThisMonth events={planEvents} onSelect={noop} onBrowse={noop} going={plans.going} />, { has: ['我要去', '就是今天', '現場模式'] }],
+  ['GoingSection', <GoingSection events={planEvents} going={plans.going} today={todayStr()} onSelect={noop} />],
+  ['GoingSection(沒有)', <GoingSection events={events} going={new Set()} today={todayStr()} onSelect={noop} />, { mayBeEmpty: true }],
+  ['LivePage', <LivePage id={futureOne.id} events={planEvents} attended={attended} plans={plans} onToggleAttended={noop} onSelect={noop} onClose={noop} />, { has: ['現場模式', '購物清單', '預習歌單', '這場花了多少', '合計'] }],
+  ['LivePage(找不到)', <LivePage id="evt-999" events={events} attended={attended} onToggleAttended={noop} onSelect={noop} onClose={noop} />],
+  ['LedgerCard', <LedgerCard events={planEvents} attended={attended} plans={plans} />, { has: ['花費帳本'] }],
+  ['TransferCard', <TransferCard attended={attended} plans={plans} onReplaceAttended={noop} />],
+  ['RestorePrompt', <RestorePrompt code={exportFull({ attended })} plans={plans} onReplaceAttended={noop} onDone={noop} />],
+  ['RestorePrompt(壞掉的碼)', <RestorePrompt code="BDTW:v3:xx" plans={plans} onReplaceAttended={noop} onDone={noop} />],
+  ['AnnounceLead', <AnnounceLead events={events} />, { mayBeEmpty: true }],
+  ['OpenData', <OpenData />],
+  ['FriendsPage', <FriendsPage />],
+  ['PreviewSongs', <PreviewSongs event={futureOne} allEvents={planEvents} color="#888" title="預習歌單" />, { mayBeEmpty: true }],
+  ['Announcements', <Announcements event={futureOne} color="#888" title="官方公告" />, { has: ['X 原文', '找存檔'] }],
+  ['GoodsList(購物清單)', <GoodsList event={futureOne} shopping={plans.shopping} onToggle={noop} color="#888" glow="1,2,3" />],
   ['StatsPanel', <StatsPanel events={events} />],
   ['OtherHalf', <OtherHalf events={events} />],
   ['VenueMap(無座標)', <VenueMap events={events} />],
@@ -355,6 +403,10 @@ for (const [name, el, opt = {}] of mod.CASES) {
     const html = mod.renderToStaticMarkup(el)
     if (!opt.mayBeEmpty && (!html || html.length < 20)) {
       throw new Error(`輸出過短（${html.length} bytes），可能整個沒 render`)
+    }
+    // has：這個畫面一定要出現的字。render 成功但該有的區塊沒出來，也算壞
+    for (const want of opt.has || []) {
+      if (!html.includes(want)) throw new Error(`少了「${want}」`)
     }
     console.log(`  ✓ ${name.padEnd(22)} ${String(html.length).padStart(7)} bytes${opt.mayBeEmpty && !html ? '  （刻意留空）' : ''}`)
   } catch (e) {

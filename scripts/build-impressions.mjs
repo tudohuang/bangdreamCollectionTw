@@ -48,12 +48,17 @@ for (const file of readdirSync(dir).filter(f => f.endsWith('.md')).sort()) {
     ['soldOut', ['售票狀況', '完售', 'soldOut']],
     ['keyVisual', ['主視覺', '繪師', 'keyVisual']],
     ['series', ['系列', 'series']],
+    // 宣布日與公告存檔（見 src/utils/announce.js）
+    ['announced', ['宣布', '宣布日', '公布日', 'announced']],
+    ['announcements', ['公告', 'announcements']],
   ]
   // 「## 小標」的長清單
   const BODY_SECTIONS = [
     ['setlist', ['曲目', 'setlist']],
     ['goods', ['周邊', '場販', 'goods']],
     ['programme', ['場刊', '目次', 'programme']],
+    // 公告多的話可以改寫成小標，一行一則
+    ['announcements', ['公告', 'announcements']],
   ]
 
   const picked = {}
@@ -81,7 +86,7 @@ console.log(`手寫內容 ${written} 個檔寫入 · 待補 ${skipped} 個`)
 const LABEL = {
   oneLine: '一句話', impression: '心得', description: '簡介', setlist: '曲目',
   price: '票價', soldOut: '售票狀況', goods: '周邊', programme: '場刊',
-  keyVisual: '主視覺', series: '系列',
+  keyVisual: '主視覺', series: '系列', announced: '宣布', announcements: '公告',
 }
 for (const [k, n] of Object.entries(tally).sort((a, b) => b[1] - a[1])) {
   const total = events.filter(e => {

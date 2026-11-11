@@ -28,6 +28,38 @@ export function organizerList(events = []) {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
+// 購票連結的網域 → 平台名。認不得的顯示網域本身
+const PLATFORMS = [
+  [/kktix/i, 'KKTIX'],
+  [/tixcraft/i, '拓元'],
+  [/ibon/i, 'ibon'],
+  [/famiticket|famiport/i, 'FamiTicket'],
+  [/opentix/i, 'OPENTIX'],
+  [/accupass/i, 'Accupass'],
+  [/era\.com|ticket\.com\.tw/i, '年代'],
+  [/udnfunlife/i, 'udn 售票'],
+  [/indievox/i, 'iNDIEVOX'],
+  [/timable/i, 'Timable'],
+]
+export function ticketPlatform(url) {
+  let host = ''
+  try { host = new URL(url).hostname } catch { return '' }
+  const hit = PLATFORMS.find(([re]) => re.test(host))
+  return hit ? hit[1] : host.replace(/^www\./, '')
+}
+
+// 售票紀錄：用過哪些平台、幾場有記到完售。只數有資料的，沒資料的不當成「沒完售」
+export function ticketRecord(list = []) {
+  const platforms = tally(list.map(e => ticketPlatform(e.ticketUrl)).filter(Boolean))
+  const sales = list.map(e => String(e.soldOut || e.extras?.['售票狀況'] || '').trim()).filter(Boolean)
+  return {
+    platforms,
+    withUrl: list.filter(e => e.ticketUrl).length,
+    salesKnown: sales.length,
+    soldOut: sales.filter(s => /完售|售罄|sold\s*out/i.test(s)).length,
+  }
+}
+
 export function organizerProfile(events = [], name) {
   const list = events
     .filter(e => organizersOf(e).includes(name))
@@ -50,5 +82,6 @@ export function organizerProfile(events = [], name) {
     cities: tally(list.map(detectCity).filter(Boolean)),
     people: tally(list.flatMap(e => e.people || [])),
     types: tally(list.map(e => clean(e.type)).filter(Boolean)),
+    tickets: ticketRecord(list),
   }
 }

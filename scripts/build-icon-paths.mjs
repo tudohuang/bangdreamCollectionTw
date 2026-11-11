@@ -34,6 +34,10 @@ const WANTED = [
   ['chart-simple', 'faChartSimple'], ['sliders', 'faSliders'], ['tag', 'faTag'],
   ['triangle-exclamation', 'faTriangleExclamation'],
   ['hand', 'faHand'], ['download', 'faDownload'],
+  // 我要去、場販、帳本、搬家、RSS、現場、交通
+  ['bookmark', 'faBookmark'], ['bag-shopping', 'faBagShopping'], ['wallet', 'faWallet'],
+  ['qrcode', 'faQrcode'], ['rss', 'faRss'], ['ticket', 'faTicket'], ['train-subway', 'faTrainSubway'],
+  ['bullhorn', 'faBullhorn'], ['code', 'faCode'],
 ]
 // 線框版（regular）在另一個套件裡
 const WANTED_REGULAR = [['calendar', 'faCalendar'], ['clipboard', 'faClipboard']]

@@ -7,32 +7,29 @@
 //
 // 這是這站沒有後端、做不了推播的情況下，最接近推播的東西。
 //
+//   /api/calendar          全部場次
+//   /api/calendar?ids=57,59 只有這幾場（「我要去」的訂閱網址）
+//
+// 「我要去」存在使用者的瀏覽器裡，伺服器不知道 —— 所以清單直接寫在網址上。
+// 代價是加了新的「我要去」要重新訂閱一次，畫面上有講。
+//
 // 資料即時抓 Sheet（跟 /e/<id> 分享頁同一套），抓不到退回內建 ——
 // 訂閱網址一旦被存進別人的行事曆就是永久合約，這個端點永遠不能 500。
-import bundled from '../src/data/events.json' with { type: 'json' }
-import { SHEET_CSV_URL } from '../src/config.js'
-import { parseCsvToEvents, mergeWithBundled } from '../src/utils/parseEvents.js'
 import { buildIcs } from '../src/utils/ics.js'
-
-async function fetchEvents() {
-  if (!SHEET_CSV_URL) return bundled
-  try {
-    const r = await fetch(SHEET_CSV_URL)
-    if (!r.ok) return bundled
-    const parsed = parseCsvToEvents(await r.text())
-    return parsed.length ? mergeWithBundled(parsed, bundled) : bundled
-  } catch {
-    return bundled
-  }
-}
+import { parseIdsParam } from '../src/utils/going.js'
+import { fetchEvents } from '../src/server/publicFeed.js'
 
 export default async function handler(req, res) {
+  const q = req.query || {}
   const proto = req.headers['x-forwarded-proto'] || 'https'
   const origin = `${proto}://${req.headers.host}`
 
-  const events = await fetchEvents()
+  const all = await fetchEvents()
+  const ids = parseIdsParam(q.ids)
+  const events = ids.size ? all.filter(e => ids.has(e.id)) : all
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-  const ics = buildIcs(events, stamp, { origin, name: '邦邦來台圖鑑' })
+  const name = ids.size ? '我要去 · 邦邦來台圖鑑' : '邦邦來台圖鑑'
+  const ics = buildIcs(events, stamp, { origin, name })
 
   res.setHeader('Content-Type', 'text/calendar; charset=utf-8')
   // inline 不是 attachment：webcal:// 訂閱要能直接讀，不是跳下載

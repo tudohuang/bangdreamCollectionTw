@@ -1,5 +1,6 @@
 // URL hash state — 不需要 react-router 就能分享網址
 // 頁面：#/ ｜ #/collection?year=2026&type=FMT ｜ #/people ｜ #/stats ｜ #/me ｜ #/labs ｜ #/links
+// 現場模式：#/live/evt-059
 // 內容：#/event/evt-034 ｜ #/person/愛美 ｜ #/band/Roselia ｜ #/org/宝島制作委員会 ｜ #/venue/世貿一館
 // 舊網址相容：#/filter?… → collection ｜ #/year/2026 → collection?year=2026 ｜ #/pulse → labs
 
@@ -35,6 +36,10 @@ export function readHash() {
   if (segments[0] === 'song' && segments[1]) {
     return { route: 'song', value: decodeURIComponent(segments[1]), params }
   }
+  // 現場模式：活動當天的那一頁。值是場次 ID（evt-059）
+  if (segments[0] === 'live' && segments[1]) {
+    return { route: 'live', value: decodeURIComponent(segments[1]), params }
+  }
   if (segments[0] === 'series' && segments[1]) {
     return { route: 'series', value: decodeURIComponent(segments[1]), params }
   }
@@ -61,6 +66,7 @@ export function writeHash(route, opts = {}, { replace = false } = {}) {
   else if (route === 'venue') hash = `#/venue/${encodeURIComponent(opts.value)}`
   else if (route === 'series') hash = `#/series/${encodeURIComponent(opts.value)}`
   else if (route === 'song') hash = `#/song/${encodeURIComponent(opts.value)}`
+  else if (route === 'live') hash = `#/live/${encodeURIComponent(opts.value)}`
   else if (route === 'year') hash = `#/collection?year=${opts.year}`
   else if (route === 'collection' || route === 'filter') {
     const qs = new URLSearchParams(opts.params || {}).toString()

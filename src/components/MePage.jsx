@@ -1,13 +1,27 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { primaryMeta, isPersonal } from '../utils/bands.js'
 import { formatMonthDay } from '../utils/share.js'
 import { downloadPassCard, passStats } from '../utils/passImage.js'
-import { exportCode, importCode } from '../utils/backup.js'
+import { upcomingGoing, idsParam } from '../utils/going.js'
+import { EMPTY_PLANS } from '../hooks/usePlans.js'
 import InstallCard from './InstallCard.jsx'
 import Icon from './Icon.jsx'
+import GoingSection from './GoingSection.jsx'
+import SubscribeCalendar from './SubscribeCalendar.jsx'
+import LedgerCard from './LedgerCard.jsx'
+import TransferCard, { RestorePrompt } from './TransferCard.jsx'
+import { todayStr } from '../utils/datetime.js'
 
 // 我的收藏：把「我去過」的標記整理成個人紀錄。
-export default function MePage({ events, attended, onToggleAttended, onReplaceAttended, onSelect, onBrowse }) {
+export default function MePage({ events, attended, onToggleAttended, onReplaceAttended, onSelect, onBrowse,
+  plans = EMPTY_PLANS, restoreCode = '', onRestoreDone = () => {} }) {
+  const today = todayStr()
+  const goingList = useMemo(() => upcomingGoing(events, plans.going, today), [events, plans.going, today])
+  const hasLedger = Object.keys(plans.ledger || {}).length > 0
+  const restore = restoreCode
+    ? <RestorePrompt code={restoreCode} plans={plans} onReplaceAttended={onReplaceAttended} onDone={onRestoreDone} />
+    : null
+
   const mine = useMemo(() =>
     events
       .filter(e => attended.has(e.id))
@@ -30,8 +44,10 @@ export default function MePage({ events, attended, onToggleAttended, onReplaceAt
     }
   }, [mine])
 
-  if (!mine.length) {
+  if (!mine.length && !goingList.length && !hasLedger) {
     return (
+      <>
+      {restore}
       <section className="glass px-6 py-24 text-center">
         <div className="mx-auto mb-5 grid place-items-center w-16 h-16 rounded-full bg-bloom-indigo/10 text-bloom-indigo text-2xl">
           <Icon n="circle-check" />
@@ -44,18 +60,32 @@ export default function MePage({ events, attended, onToggleAttended, onReplaceAt
           去圖鑑打卡 <Icon n="arrow-right" className="text-[12px]" />
         </button>
         <div className="max-w-md mx-auto mt-10 text-left">
-          <Backup attended={attended} onReplaceAttended={onReplaceAttended} />
+          <TransferCard attended={attended} plans={plans} onReplaceAttended={onReplaceAttended} />
         </div>
       </section>
+      </>
     )
   }
 
   return (
     <section>
+      {restore}
       <div className="mb-6">
         <div className="eyebrow"><Icon n="circle-check" className="text-[10px]" /> My Collection</div>
         <h2 className="section-h mt-1.5">我的收藏</h2>
       </div>
+
+      {/* 我要去：倒數，加上只訂這幾場的行事曆 */}
+      {goingList.length > 0 && (
+        <div className="mb-2">
+          <GoingSection events={events} going={plans.going} today={today} onSelect={onSelect} />
+          <div className="-mt-7 mb-10 px-1">
+            <SubscribeCalendar compact ids={idsParam(new Set(goingList.map(x => x.event.id)))} label="把這幾場加進行事曆" />
+          </div>
+        </div>
+      )}
+
+      {mine.length > 0 && (<>
 
       {/* 個人數據磚 */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-10">
@@ -103,68 +133,17 @@ export default function MePage({ events, attended, onToggleAttended, onReplaceAt
           )
         })}
       </ul>
+      </>)}
 
-      <div className="mt-10 grid lg:grid-cols-2 gap-5 items-start">
-        <Backup attended={attended} onReplaceAttended={onReplaceAttended} />
+      <div className="mt-10">
+        <LedgerCard events={events} attended={attended} plans={plans} />
+      </div>
+
+      <div className="mt-5 grid lg:grid-cols-2 gap-5 items-start">
+        <TransferCard attended={attended} plans={plans} onReplaceAttended={onReplaceAttended} />
         <InstallCard />
       </div>
     </section>
-  )
-}
-
-// 換裝置用的備份碼。沒有帳號，紀錄就只活在這台裝置的瀏覽器裡，
-// 所以至少要讓它能被帶走 —— 一段字串，自己保管，貼回去就還原。
-function Backup({ attended, onReplaceAttended }) {
-  const code = useMemo(() => exportCode(attended), [attended])
-  const [draft, setDraft] = useState('')
-  const [status, setStatus] = useState(null)
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code)
-      setStatus({ ok: true, text: '備份碼已複製' })
-    } catch {
-      setStatus({ ok: false, text: '複製失敗，請手動選取' })
-    }
-  }
-
-  const restore = () => {
-    const parsed = importCode(draft)
-    if (!parsed) return setStatus({ ok: false, text: '這段不是有效的備份碼' })
-    onReplaceAttended(parsed.ids)
-    setDraft('')
-    setStatus({ ok: true, text: `已還原 ${parsed.numbers.length} 場參戰紀錄` })
-  }
-
-  return (
-    <div className="glass p-5 sm:p-6">
-      <h3 className="flex items-center gap-2.5 font-display font-bold text-[18px] text-dream-ink">
-        <Icon n="clipboard" className="text-bloom-sky" /> 換裝置備份
-      </h3>
-      <p className="text-[14px] text-dream-sub mt-1.5 leading-relaxed">
-        這站沒有帳號，打卡紀錄只存在這台裝置的瀏覽器。把下面這段複製起來自己保管，
-        換手機時貼回去就會還原。
-      </p>
-
-      <label className="block mt-4 text-[14px] font-semibold text-dream-sub">我的備份碼</label>
-      <div className="flex flex-col sm:flex-row gap-2 mt-1.5">
-        <input readOnly value={code || '（還沒有打卡紀錄）'} onFocus={(e) => e.target.select()}
-          className="min-w-0 flex-1 rounded-lg border border-dream-line bg-white/70 px-3 py-2 font-mono text-[14px] text-dream-ink dark:bg-white/[.06] dark:border-white/15" />
-        <button onClick={copy} disabled={!code} className="btn-ghost shrink-0 !h-11 sm:!h-auto disabled:opacity-40">複製</button>
-      </div>
-
-      <label className="block mt-4 text-[14px] font-semibold text-dream-sub">貼上備份碼還原</label>
-      <div className="flex flex-col sm:flex-row gap-2 mt-1.5">
-        <input value={draft} onChange={(e) => { setDraft(e.target.value); setStatus(null) }}
-          placeholder="BDTW:v2:…" spellCheck={false}
-          className="min-w-0 flex-1 rounded-lg border border-dream-line bg-white/70 px-3 py-2 font-mono text-[14px] text-dream-ink placeholder:text-dream-faint dark:bg-white/[.06] dark:border-white/15" />
-        <button onClick={restore} disabled={!draft.trim()} className="btn-primary shrink-0 !h-11 sm:!h-auto disabled:opacity-40">還原</button>
-      </div>
-
-      <p aria-live="polite" className={`text-[14px] mt-2.5 ${status ? (status.ok ? 'text-bloom-indigo' : 'text-bloom-rose') : 'text-dream-faint'}`}>
-        {status ? status.text : '還原會整份取代目前的紀錄，不會合併。'}
-      </p>
-    </div>
   )
 }
 

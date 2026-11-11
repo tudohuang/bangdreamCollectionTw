@@ -1,0 +1,46 @@
+# 新宣布推播（scripts/notify.mjs）。
+#
+# 預設只能手動跑（Actions 頁面按 Run workflow）。確定要開排程時：
+#   1. Settings → Secrets 設 DISCORD_WEBHOOK_URL（或 TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID）
+#      和 SITE_ORIGIN（例如 https://你的網域）
+#   2. 把下面 schedule 那兩行的註解拿掉
+#
+# 狀態檔靠 actions/cache 在每次執行之間傳下去。快取被清掉的話，
+# 下一次會當成第一次跑：只記現況、不推，不會一次轟炸整個頻道。
+name: Notify
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '*/30 * * * *'
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - uses: actions/cache/restore@v4
+        with:
+          path: .notify-state.json
+          key: notify-state-${{ github.run_id }}
+          restore-keys: notify-state-
+      - run: npm run notify
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_ORIGIN: ${{ secrets.SITE_ORIGIN }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .notify-state.json
+          key: notify-state-${{ github.run_id }}

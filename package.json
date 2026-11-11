@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "prebuild": "node scripts/build-impressions.mjs",
+    "prebuild": "node scripts/build-impressions.mjs && node scripts/build-venue-guides.mjs",
     "postbuild": "node scripts/build-og.mjs",
     "preview": "vite preview",
     "verify": "npm run build && npm test",
@@ -15,9 +15,13 @@
     "validate": "node scripts/validate.mjs",
     "import": "node scripts/import-csv.mjs",
     "impressions": "node scripts/build-impressions.mjs",
+    "venues": "node scripts/build-venue-guides.mjs",
+    "announced": "node scripts/build-announced.mjs",
     "covers": "node scripts/build-covers.mjs",
     "icons": "node scripts/build-icons.mjs",
     "report": "node scripts/weekly-report.mjs",
+    "notify": "node scripts/notify.mjs",
+    "archive:notices": "node scripts/archive-notices.mjs",
     "watch": "node scripts/watch.mjs",
     "watch:resolve": "node scripts/watch/resolve.mjs",
     "preview:cf": "npm run build && wrangler pages dev dist",
@@ -31,17 +35,25 @@
     "icons:data": "node scripts/build-icon-paths.mjs",
     "splash": "node scripts/build-splash.mjs",
     "snapshot": "node scripts/snapshot.mjs",
-    "dead": "node scripts/deadcode.mjs"
+    "dead": "node scripts/deadcode.mjs",
+    "video:install": "npm --prefix remotion install",
+    "video": "npm --prefix remotion run studio",
+    "video:render": "npm --prefix remotion run render",
+    "video:threads": "npm --prefix remotion run render:threads",
+    "video:cues": "npm --prefix remotion run cues"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "maplibre-gl": "6.12.0",
+    "qrcode": "1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.7",
+    "@fortawesome/free-regular-svg-icons": "^7.2.0",
+    "@fortawesome/free-solid-svg-icons": "^7.2.0",
     "@resvg/resvg-js": "^2.6.2",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
@@ -49,9 +61,7 @@
     "postcss": "^8.4.49",
     "sharp": "^0.35.3",
     "tailwindcss": "^3.4.16",
-    "vite": "^5.4.11",
-    "@fortawesome/free-solid-svg-icons": "^7.2.0",
-    "@fortawesome/free-regular-svg-icons": "^7.2.0"
+    "vite": "^5.4.11"
   },
   "homepage": "https://bangdream-collection-tw.vercel.app"
 }

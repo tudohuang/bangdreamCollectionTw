@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import { organizerProfile } from '../utils/organizers.js'
+import { leadTimes, leadSummary } from '../utils/announce.js'
+import { announceMaps } from '../utils/announceData.js'
 import { primaryMeta, isPersonal } from '../utils/bands.js'
 import { formatMonthDay } from '../utils/share.js'
 import Icon from './Icon.jsx'
@@ -7,6 +9,8 @@ import Icon from './Icon.jsx'
 // 主辦頁：只列客觀履歷。辦得好不好留給活動心得講，這裡不評分。
 export default function OrganizerPage({ value, events, onSelect, onClose }) {
   const p = useMemo(() => organizerProfile(events, value), [events, value])
+  // 這家宣布到開演通常隔多久（只算有宣布日的場次）
+  const lead = useMemo(() => p ? leadSummary(leadTimes(p.list, announceMaps())) : null, [p])
 
   if (!p) {
     return (
@@ -70,6 +74,7 @@ export default function OrganizerPage({ value, events, onSelect, onClose }) {
         </div>
 
         <div className="glass p-6 space-y-5">
+          <Record lead={lead} tickets={p.tickets} />
           <Chips title="常用場館" items={p.venues.slice(0, 6)} />
           <Chips title="城市" items={p.cities} />
           <Chips title="活動類型" items={p.types.slice(0, 8)} />
@@ -123,6 +128,32 @@ export default function OrganizerPage({ value, events, onSelect, onClose }) {
         </ul>
       </div>
     </section>
+  )
+}
+
+// 宣布與售票的紀錄。只列算得出來的事實，沒資料的那一行不出現
+function Record({ lead, tickets }) {
+  const lines = []
+  if (lead) {
+    lines.push(<>宣布到開演中間是 <b className="text-dream-ink tabular-nums">{lead.median}</b> 天
+      <span className="text-dream-faint">（{lead.count} 場{lead.exact < lead.count ? '，多數用的是站上收錄的日子，實際可能更長' : ''}）</span></>)
+  }
+  if (tickets.salesKnown) {
+    lines.push(<>有售票紀錄的 {tickets.salesKnown} 場裡，<b className="text-dream-ink">{tickets.soldOut}</b> 場完售</>)
+  }
+  if (!lines.length && !tickets.platforms.length) return null
+  return (
+    <div>
+      <div className="text-[14px] font-bold text-dream-faint mb-2">宣布與售票</div>
+      {lines.map((l, i) => <p key={i} className="text-[15px] text-dream-sub leading-relaxed">{l}</p>)}
+      {tickets.platforms.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {tickets.platforms.map(([name, n]) => (
+            <span key={name} className="pill">{name} <span className="text-dream-faint">×{n}</span></span>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 

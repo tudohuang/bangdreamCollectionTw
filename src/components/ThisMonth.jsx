@@ -9,6 +9,7 @@ import AgendaRow, { AgendaList } from './AgendaRow.jsx'
 import Icon from './Icon.jsx'
 import MonthCalendar from './MonthCalendar.jsx'
 import MemoryWall from './MemoryWall.jsx'
+import GoingSection from './GoingSection.jsx'
 
 // 首頁＝本月。只回答兩件事：這個月有什麼、之後還有什麼。
 // 月份可以往前往後翻：海報與月曆跟著換，所以「翻某個月」的考古也在這裡。
@@ -18,7 +19,7 @@ import MemoryWall from './MemoryWall.jsx'
 const UPCOMING_MONTHS = 4
 const FRESH_DAYS = 14
 
-export default function ThisMonth({ events, onSelect, onBrowse }) {
+export default function ThisMonth({ events, onSelect, onBrowse, going }) {
   const today = todayStr()
   const nowYm = today.slice(0, 7)
   const [ym, setYm] = useState(nowYm)
@@ -70,6 +71,8 @@ export default function ThisMonth({ events, onSelect, onBrowse }) {
 
   return (
     <div className="max-w-4xl mx-auto">
+      {going && <GoingSection events={events} going={going} today={today} onSelect={onSelect} />}
+
       {isNow && recent.length > 0 && (
         <section className="mb-10">
           <SectionHead title="最近公布" />

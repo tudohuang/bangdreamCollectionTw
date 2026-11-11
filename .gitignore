@@ -16,3 +16,9 @@ watch-export.csv
 # 我在改東西時用的一次性 patch 腳本，不該進版控
 .patch.mjs
 .run.mjs
+
+# Remotion 影片：輸出檔與暫存
+remotion/out/
+
+# 推播的狀態檔（scripts/notify.mjs），每台機器各自一份
+.notify-state.json

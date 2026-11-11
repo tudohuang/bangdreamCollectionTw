@@ -4,6 +4,7 @@ import { bandMeta, rootGroup } from '../utils/bands.js'
 import { countingSummary } from '../utils/counting.js'
 import Icon from './Icon.jsx'
 import EventRow from './EventRow.jsx'
+import VenueGuide, { hasVenueGuide } from './VenueGuide.jsx'
 
 // 場館頁。地點欄是全站唯一 100% 有填的欄位，卻一直沒有地方點得進去 ——
 // 「台北世貿一館辦過 9 場」這件事以前只能靠自己數。
@@ -76,6 +77,14 @@ export default function VenuePage({ value, events, onSelect, onClose }) {
           </div>
         ))}
       </dl>
+
+      {/* 攻略：交通、寄物、入場、場販。寫在 content/venues/，沒寫的場館不出現 */}
+      {hasVenueGuide(v.name) && (
+        <div className="mt-5 glass p-6">
+          <h3 className="font-display font-bold text-[16px] text-dream-ink mb-3.5">場館攻略</h3>
+          <VenueGuide venue={v.name} />
+        </div>
+      )}
 
       {bands.length > 0 && (
         <div className="mt-5 glass p-6">

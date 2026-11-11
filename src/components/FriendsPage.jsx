@@ -1,5 +1,6 @@
 import Icon from './Icon.jsx'
 import { FRIEND_SITES } from '../data/friendSites.js'
+import OpenData from './OpenData.jsx'
 
 const host = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
 const threadsUrl = (h) => `https://www.threads.com/@${h}`
@@ -61,6 +62,8 @@ export default function FriendsPage() {
           </article>
         ))}
       </div>
+
+      <OpenData />
     </section>
   )
 }

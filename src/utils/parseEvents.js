@@ -217,7 +217,7 @@ export function reconcileStableIds(sheetEvents, bundled, { hasIdColumn = false }
 
 // 這些欄位「以 JSON / 手動為準」，即時抓 Sheet 時用內建資料補回來，避免被洗掉
 const MANUAL_FIELDS = ['venue', 'city', 'description', 'impression', 'oneLine', 'photos', 'sources', 'notes', 'cover', 'ticketUrl', 'organizer',
-  'setlist', 'price', 'goods', 'keyVisual', 'series', 'soldOut', 'programme']
+  'setlist', 'price', 'goods', 'keyVisual', 'series', 'soldOut', 'programme', 'announced', 'announcements']
 
 // 把 Sheet 解析結果與內建資料合併：核心欄位用 Sheet 的，手動欄位用內建的（Sheet 有填則優先）
 export function mergeWithBundled(sheetEvents, bundled) {

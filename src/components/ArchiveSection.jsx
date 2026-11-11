@@ -2,10 +2,11 @@ import { setlistOf, pricesOf, goodsOf, keyVisualOf, salesOf, programmeOf } from 
 import { songKey, setlistWithFirsts } from '../utils/songs.js'
 import { bandMeta } from '../utils/bands.js'
 import Icon from './Icon.jsx'
+import GoodsList from './GoodsList.jsx'
 
 // 史料層的四塊：曲目、票價、周邊、主視覺。
 // 沒資料的整塊不出現 —— 空殼比沒有更糟，它會讓人以為這站沒東西。
-export default function ArchiveSection({ event, allEvents = [], color, glow }) {
+export default function ArchiveSection({ event, allEvents = [], color, glow, shopping, onToggleShop }) {
   // 曲目連同「台灣首唱」「這首唱過幾次」一起算好
   const songs = setlistWithFirsts(event, allEvents)
   // 非歌曲的項目（MC、影片）也要顯示 —— 它們是現場的一部分
@@ -153,27 +154,10 @@ export default function ArchiveSection({ event, allEvents = [], color, glow }) {
 
       {goods.length > 0 && (
         <section>
-          <Head icon="star" color={color}>場販周邊 {goods.length} 項</Head>
-          <ul className="border-t" style={{ borderColor: `rgba(${glow},0.35)` }}>
-            {goods.map(g => (
-              <li key={g.name}
-                className="flex items-baseline justify-between gap-3 py-2 border-b"
-                style={{ borderColor: `rgba(${glow},0.18)` }}>
-                <span className="min-w-0 text-[14px] text-dream-ink">
-                  {g.name}
-                  {g.taiwanOnly && (
-                    <span className="ml-2 text-[14px] font-bold px-1.5 py-0.5 rounded"
-                      style={{ background: `rgba(${glow},0.16)`, color }}>台版限定</span>
-                  )}
-                </span>
-                {g.price != null && (
-                  <span className="shrink-0 font-round font-bold text-[14px] tabular-nums text-dream-sub">
-                    {g.price.toLocaleString('zh-TW')}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
+          <Head icon="bag-shopping" color={color}>場販周邊 {goods.length} 項</Head>
+          {/* 購物清單只給還沒辦的場次；辦完的就是史料，照原樣列 */}
+          <GoodsList event={event} shopping={shopping} color={color} glow={glow}
+            onToggle={onToggleShop} />
         </section>
       )}
 

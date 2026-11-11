@@ -24,13 +24,18 @@ import { eventPlateRows } from './eventPlateRows.jsx'
 import MissingLine from './MissingLine.jsx'
 import Chronicle from './Chronicle.jsx'
 import ShareImageEditor from './ShareImageEditor.jsx'
+import PreviewSongs from './PreviewSongs.jsx'
+import VenueGuide from './VenueGuide.jsx'
+import Announcements from './Announcements.jsx'
+import { canPlan } from '../utils/going.js'
+import { EMPTY_PLANS } from '../hooks/usePlans.js'
 import {
   PhotoCredit, Punch, OverBtn, Stat,
   NeighborBtn, RelatedStrip, RelatedList, Section,
 } from './DetailParts.jsx'
 
 // 場次詳情浮層：頭圖、撕票線，左欄是這場的基本資料，右欄是它在收藏史裡的位置。
-export default function EventDetail({ event, allEvents = [], attended, onToggleAttended, onClose, prevId, nextId, onNavigate, milestones = [], pulse = [], sheetRoster = [] }) {
+export default function EventDetail({ event, allEvents = [], attended, onToggleAttended, onClose, prevId, nextId, onNavigate, milestones = [], pulse = [], sheetRoster = [], plans = EMPTY_PLANS, songMeta }) {
   const [toast, setToast] = useState('')
   const [lightbox, setLightbox] = useState(null)
   // 存成圖片的預覽（先調照片位置再下載）
@@ -41,6 +46,9 @@ export default function EventDetail({ event, allEvents = [], attended, onToggleA
   const meta = primaryMeta(event)
   const personal = isPersonal(event)
   const isAttended = attended?.has(event.id)
+  // 我要去：只給還沒結束的場次。辦完了就是「我有去」的事
+  const plannable = canPlan(event)
+  const isGoing = plannable && plans.going.has(event.id)
   const ctx = useMemo(() => eventContext(event, allEvents), [event, allEvents])
   // 印在票根存根上的那幾行；包成 memo，預覽才不會每次 render 都重畫
   const shareExtra = useMemo(() => ({
@@ -264,6 +272,13 @@ export default function EventDetail({ event, allEvents = [], attended, onToggleA
               {personal ? '個人來台' : meta.name}
             </span>
             <div className="pointer-events-auto flex items-center gap-1.5">
+              {plannable && (
+                <button onClick={() => plans.toggleGoing(event.id)} aria-pressed={isGoing}
+                  className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[14px] font-bold backdrop-blur-sm transition-colors ${
+                    isGoing ? 'bg-bloom-rose text-white' : 'bg-black/35 text-white hover:bg-black/55'}`}>
+                  <Icon n="bookmark" className="text-[11px]" /> 我要去
+                </button>
+              )}
               <OverBtn active={isAttended} onClick={() => onToggleAttended?.(event.id)} aria-label={isAttended ? '取消已去過' : '標記我去過'}>
                 <Icon n="circle-check" className="text-[13px]" />
               </OverBtn>
@@ -445,7 +460,24 @@ export default function EventDetail({ event, allEvents = [], attended, onToggleA
             </Section>
 
             {/* 史料層：曲目、票價、周邊、主視覺。沒資料整塊不出現 */}
-            <ArchiveSection event={event} allEvents={allEvents} color={meta.color} glow={meta.glow} />
+            <ArchiveSection event={event} allEvents={allEvents} color={meta.color} glow={meta.glow}
+              shopping={plans.shopping} onToggleShop={plannable ? plans.toggleShop : undefined} />
+
+            {/* 還沒辦的場次：去之前用得到的東西 */}
+            {plannable && (
+              <>
+                <PreviewSongs title="預習歌單" event={event} allEvents={allEvents} songMeta={songMeta} color={meta.color} />
+                <VenueGuide title={`場館攻略 · ${event.venue}`} venue={event.venue} color={meta.color} />
+                {isGoing && (
+                  <a href={`#/live/${encodeURIComponent(event.id)}`}
+                    className="mt-6 flex items-center justify-between rounded-xl border border-dream-line dark:border-white/15 px-4 py-3 text-[15px] font-semibold text-dream-ink hover:border-bloom-violet transition-colors">
+                    <span className="inline-flex items-center gap-2"><Icon n="ticket" style={{ color: meta.color }} /> 當天打開現場模式</span>
+                    <Icon n="chevron-right" className="text-dream-faint" />
+                  </a>
+                )}
+              </>
+            )}
+            <Announcements title="官方公告" event={event} color={meta.color} />
             {/* 缺什麼就講缺什麼。設定集不會因為一頁資料不全就把那頁抽掉 */}
             <MissingLine event={event} color={meta.color} />
 
