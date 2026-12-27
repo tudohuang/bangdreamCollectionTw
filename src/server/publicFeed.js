@@ -121,14 +121,23 @@ export function buildRss(events, { origin, today = taipeiToday() } = {}) {
       `<link>${esc(link)}</link>`,
       `<guid isPermaLink="false">${esc(e.id)}@bangdream-tw-collection</guid>`,
       /^\d{4}-\d{2}-\d{2}$/.test(date) && rfc822(date) ? `<pubDate>${rfc822(date)}</pubDate>` : '',
-      `<description>${esc(lines.join('\n'))}</description>`,
+      // description 是 HTML（包 CDATA）：MonitoRSS 這類 Discord bot 會把 <img> 抽成圖、<br> 換成換行；
+      // 只吃純文字的閱讀器也看得懂。內文一律先跳脫，CDATA 裡不能出現 ]]>。
+      `<description><![CDATA[${[
+        img && `<img src="${esc(img.url)}" alt="${esc(e.title || '')}"/>`,
+        lines.map(esc).join('<br/>'),
+      ].filter(Boolean).join('<br/>').replaceAll(']]>', ']]&gt;')}]]></description>`,
+      // 圖片三種寫法都給：enclosure（RSS 2.0 標準）、media:content／media:thumbnail（Media RSS）。
+      // 不同閱讀器各認各的，多寫不會壞。
       img ? `<enclosure url="${esc(img.url)}" type="${img.type}" length="0"/>` : '',
+      img ? `<media:content url="${esc(img.url)}" type="${img.type}" medium="image"/>` : '',
+      img ? `<media:thumbnail url="${esc(img.url)}"/>` : '',
       '</item>',
     ].filter(Boolean).join('')
   })
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">',
     '<channel>',
     '<title>邦邦來台圖鑑 · 新宣布</title>',
     `<link>${esc(origin)}/</link>`,

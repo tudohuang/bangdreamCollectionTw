@@ -290,3 +290,12 @@ test('RSS：每則附 enclosure 圖；已 build 的用 /og，新場次退回封�
   const rss = buildRss([ev(902, { cover: 'https://img.test/c.jpg?a=1&b=2', startDate: '2027-01-01' })], { origin: 'https://x.tw', today: '2026-11-10' })
   assert.match(rss, /<enclosure url="https:\/\/img\.test\/c\.jpg\?a=1&amp;b=2" type="image\/jpeg" length="0"\/>/)
 })
+
+test('RSS：MonitoRSS 讀得到圖——description 開頭有 <img>、有 media:content，CDATA 不會被內文撐破', () => {
+  const rss = buildRss([ev(903, { title: 'a ]]> b', cover: 'https://img.test/d.png', startDate: '2027-01-01' })], { origin: 'https://x.tw', today: '2026-11-10' })
+  assert.match(rss, /xmlns:media="http:\/\/search\.yahoo\.com\/mrss\/"/)
+  assert.match(rss, /<description><!\[CDATA\[<img src="https:\/\/img\.test\/d\.png"/)
+  assert.match(rss, /<media:content url="https:\/\/img\.test\/d\.png" type="image\/png" medium="image"\/>/)
+  const cdata = rss.match(/<!\[CDATA\[([\s\S]*?)\]\]>/)[1]
+  assert.ok(!cdata.includes(']]>'))
+})
