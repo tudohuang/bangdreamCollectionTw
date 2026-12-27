@@ -1,5 +1,65 @@
 [
   {
+    "date": "2026-12-27",
+    "added": [
+      {
+        "id": 69,
+        "number": 69,
+        "title": "反田葉月 生誕ツアー",
+        "startDate": "2027-02-21"
+      },
+      {
+        "id": 68,
+        "number": 68,
+        "title": "Bushiroad EXPO 2027",
+        "startDate": "2027-01-31"
+      },
+      {
+        "id": 67,
+        "number": 67,
+        "title": "Bushiroad EXPO 2027",
+        "startDate": "2027-01-30"
+      },
+      {
+        "id": 66,
+        "number": 66,
+        "title": "ATC Special Stage 佐佐木李子 聲優見面會",
+        "startDate": "2027-01-28"
+      },
+      {
+        "id": 65,
+        "number": 65,
+        "title": "大橋彩香 Asia Tour evila 台北公演",
+        "startDate": "2027-05-01"
+      },
+      {
+        "id": 64,
+        "number": 64,
+        "title": "大橋彩香 Fan Meeting in Taipei",
+        "startDate": "2027-03-13"
+      },
+      {
+        "id": 63,
+        "number": 63,
+        "title": "小原莉子 2026 Taipei Fan Meeting",
+        "startDate": "2026-10-25"
+      },
+      {
+        "id": 62,
+        "number": 62,
+        "title": "LISANI！TAIPEI 2026",
+        "startDate": "2026-11-28"
+      },
+      {
+        "id": 61,
+        "number": 61,
+        "title": "《BanG Dream! 交織的樂章》聲優見面會",
+        "startDate": "2026-09-27"
+      }
+    ],
+    "changed": []
+  },
+  {
     "date": "2026-09-08",
     "added": [
       {
