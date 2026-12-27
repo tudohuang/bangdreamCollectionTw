@@ -280,3 +280,13 @@ test('RSS 與嵌入小卡：跳脫、空狀態', () => {
   assert.ok(!html.includes('<script>x'))
   assert.ok(renderEmbed([], { origin: 'https://x.tw' }).includes('目前沒有'))
 })
+
+test('RSS：每則附 enclosure 圖；已 build 的用 /og，新場次退回封面，沒封面就不放', async () => {
+  const { enclosureOf } = await import('../src/server/publicFeed.js')
+  const built = new Set(['evt-001'])
+  assert.deepEqual(enclosureOf(ev(1), 'https://x.tw', built), { url: 'https://x.tw/og/evt-001.jpg', type: 'image/jpeg' })
+  assert.deepEqual(enclosureOf(ev(900, { cover: 'https://img.test/a/b.webp?x=1' }), 'https://x.tw', built), { url: 'https://img.test/a/b.webp?x=1', type: 'image/webp' })
+  assert.equal(enclosureOf(ev(901, { cover: '' }), 'https://x.tw', built), null)
+  const rss = buildRss([ev(902, { cover: 'https://img.test/c.jpg?a=1&b=2', startDate: '2027-01-01' })], { origin: 'https://x.tw', today: '2026-11-10' })
+  assert.match(rss, /<enclosure url="https:\/\/img\.test\/c\.jpg\?a=1&amp;b=2" type="image\/jpeg" length="0"\/>/)
+})

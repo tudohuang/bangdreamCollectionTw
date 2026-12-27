@@ -87,8 +87,25 @@ export function feedItems(events = [], limit = 30) {
     .slice(0, limit)
 }
 
+// 每則附一張圖（<enclosure>），閱讀器／Discord 轉發才有縮圖。
+// build 過的場次用自家的 /og/<id>.jpg（每場都有、1200×630、不會失效）；
+// Sheet 上剛加、還沒 build 的新場次才退回原始封面網址。
+// length 規格上是位元組數，但我們不知道 —— 寫 0 是各家閱讀器都吃的慣例。
+const IMG_TYPE = { webp: 'image/webp', png: 'image/png', gif: 'image/gif', avif: 'image/avif' }
+export function enclosureOf(e, origin, built = new Set(bundled.map(x => x.id))) {
+  if (built.has(e.id)) return { url: `${origin}/og/${encodeURIComponent(e.id)}.jpg`, type: 'image/jpeg' }
+  const cover = String(e.cover || '')
+  if (!/^https?:\/\//i.test(cover)) return null
+  let path = ''
+  try { path = new URL(cover).pathname } catch { return null }
+  const ext = (/\.([a-z0-9]+)$/i.exec(path) || [])[1]?.toLowerCase()
+  return { url: cover, type: IMG_TYPE[ext] || 'image/jpeg' }
+}
+
 export function buildRss(events, { origin, today = taipeiToday() } = {}) {
+  const built = new Set(bundled.map(x => x.id))
   const items = feedItems(events).map(({ event: e, date }) => {
+    const img = enclosureOf(e, origin, built)
     const when = e.startDate ? `${e.startDate}${e.endDate && e.endDate !== e.startDate ? ` – ${e.endDate}` : ''}` : '日期未定'
     const lines = [
       `${when}${e.venue ? ` · ${e.venue}` : ''}`,
@@ -105,6 +122,7 @@ export function buildRss(events, { origin, today = taipeiToday() } = {}) {
       `<guid isPermaLink="false">${esc(e.id)}@bangdream-tw-collection</guid>`,
       /^\d{4}-\d{2}-\d{2}$/.test(date) && rfc822(date) ? `<pubDate>${rfc822(date)}</pubDate>` : '',
       `<description>${esc(lines.join('\n'))}</description>`,
+      img ? `<enclosure url="${esc(img.url)}" type="${img.type}" length="0"/>` : '',
       '</item>',
     ].filter(Boolean).join('')
   })
