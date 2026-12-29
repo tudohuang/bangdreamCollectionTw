@@ -9,7 +9,7 @@
 // Cloudflare 與 Vite 會自己打包，有沒有都行
 import bundled from '../data/events.json' with { type: 'json' }
 import { SHEET_CSV_URL } from '../config.js'
-import { parseCsvToEvents } from '../utils/parseEvents.js'
+import { parseCsvToEvents, reconcileStableIds, sheetHasIdColumn } from '../utils/parseEvents.js'
 import { renderEntryPage, renderProfilePage } from './entryPage.js'
 import covers from '../data/covers.json' with { type: 'json' }
 import { personBandMap, canonicalVenue } from '../utils/derive.js'
@@ -73,8 +73,10 @@ async function fetchEvents() {
   try {
     const r = await fetch(SHEET_CSV_URL)
     if (!r.ok) return bundled
-    const parsed = parseCsvToEvents(await r.text())
-    return parsed.length ? parsed : bundled
+    const text = await r.text()
+    const parsed = parseCsvToEvents(text)
+    // 插列／重排時把永久鍵接回來，分享連結 /e/evt-0xx 才不會指到別場
+    return parsed.length ? reconcileStableIds(parsed, bundled, { hasIdColumn: sheetHasIdColumn(text) }) : bundled
   } catch {
     return bundled
   }

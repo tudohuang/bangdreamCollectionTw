@@ -6,7 +6,7 @@ import bundled from '../data/events.json' with { type: 'json' }
 import log from '../data/changelog.json' with { type: 'json' }
 import gitMap from '../data/announced.json' with { type: 'json' }
 import { SHEET_CSV_URL } from '../config.js'
-import { parseCsvToEvents, mergeWithBundled } from '../utils/parseEvents.js'
+import { parseCsvToEvents, mergeWithBundled, reconcileStableIds, sheetHasIdColumn } from '../utils/parseEvents.js'
 import { announcedMap } from '../utils/changelog.js'
 import { announcedOf } from '../utils/announce.js'
 import { eventStatus } from '../utils/datetime.js'
@@ -17,8 +17,13 @@ export async function fetchEvents() {
   try {
     const r = await fetch(SHEET_CSV_URL)
     if (!r.ok) return bundled
-    const parsed = parseCsvToEvents(await r.text())
-    return parsed.length ? mergeWithBundled(parsed, bundled) : bundled
+    const text = await r.text()
+    const parsed = parseCsvToEvents(text)
+    if (!parsed.length) return bundled
+    // 跟前端（useEvents）同一套：Sheet 插列／重排時用「標題＋日期」把永久鍵接回來。
+    // 少了這步，列一動 RSS 的 guid 就全換 —— MonitoRSS 會把每一場當新的再推一次。
+    const keyed = reconcileStableIds(parsed, bundled, { hasIdColumn: sheetHasIdColumn(text) })
+    return mergeWithBundled(keyed, bundled)
   } catch {
     return bundled
   }

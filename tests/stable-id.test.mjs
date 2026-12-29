@@ -74,3 +74,17 @@ test('沒有內建資料時原樣回傳', () => {
   const parsed = parseCsvToEvents([HEADER, row(2026, '2026-10-17', 'X')].join('\n'))
   assert.equal(reconcileStableIds(parsed, []), parsed)
 })
+
+test('有 ID 欄：照日期排序後 ID 跟著列走；新加的列忘了填 ID，不能拿列數去撞別場', () => {
+  const csv = [
+    'ID,' + HEADER,
+    '55,' + row(2026, '2026-10-31', 'Ayasa首次臺北見面會'),
+    '53,' + row(2026, '2026-09-27', '林鼓子粉絲見面會 台北'),
+    ',' + row(2027, '2027-03-13', '新場次（忘了填 ID）'),            // 第 3 列，以前會變成 ID 3
+    ',' + row(2026, '2026-10-17', 'TSUMUGI RISA FAN MEETING 2026 in TAIPEI'),   // ID 被清掉的舊場 → 用標題接回 54
+  ].join('\n')
+  const out = reconcileStableIds(parseCsvToEvents(csv), bundled, { hasIdColumn: sheetHasIdColumn(csv) })
+  assert.deepEqual(out.map(e => e.stableId), [55, 53, 56, 54])
+  assert.deepEqual(out.map(e => e.id), ['evt-055', 'evt-053', 'evt-056', 'evt-054'])
+  assert.deepEqual(out.map(e => e.number), [1, 2, 3, 4], '編號照列序')
+})

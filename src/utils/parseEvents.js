@@ -108,9 +108,12 @@ export function parseCsvToEvents(text) {
 
     // 「ID」是永久鍵：照片、心得檔名、打卡備份碼、分享網址全都綁它，一旦給就不能再動。
     // Sheet 還沒有這一欄時退回用編號 —— 行為跟以前完全一樣，只是從此可以把兩者拆開。
-    const stableId = Number(get('stableId')) || number
+    // 有 ID 欄、但這列的 ID 空著（新加的、忘了填）→ 先留 null，交給 reconcileStableIds 補，
+    // 不能退回列數：那會撞到另一場的永久鍵。
+    const sid = Number(get('stableId'))
+    const stableId = sid > 0 ? sid : (idx.stableId >= 0 ? null : number)
     return {
-      id: `evt-${String(stableId).padStart(3, '0')}`,
+      id: stableId ? `evt-${String(stableId).padStart(3, '0')}` : `evt-new-${number}`,
       stableId,
       number,
       year: Number(get('year')) || null,
@@ -179,13 +182,18 @@ const titleKey = (s) => String(s || '').normalize('NFKC').replace(/\s+/g, '').to
 // 同一場活動原本的永久鍵，插列、重排都不會再錯位。
 //
 // 規則：
-//   1. Sheet 有 ID 欄 → 完全尊重 Sheet，不做任何事
+//   1. Sheet 有 ID 欄 → 有填的完全尊重；空著的才照下面 2–4 補（而且不能搶 Sheet 上已經填掉的號）
 //   2. 標題＋開始日期完全相同 → 沿用內建的 stableId
 //   3. 只有標題相同、而且內建裡只有一場叫這個名字 → 也沿用（日期被改過的情況）
 //   4. 對不到的（新公布的場次）→ 接在最大的永久鍵後面，照列的順序編下去
 // 每一個內建的永久鍵只會被認領一次，兩場同名不同日的活動不會互相搶。
 export function reconcileStableIds(sheetEvents, bundled, { hasIdColumn = false } = {}) {
-  if (hasIdColumn || !bundled?.length) return sheetEvents
+  // 有 ID 欄：只處理空著的列。沒有 ID 欄：每一列都要接。
+  const needs = (x) => hasIdColumn ? x.stableId == null : true
+  if (!sheetEvents.some(needs)) return sheetEvents
+  if (!hasIdColumn && !bundled?.length) return sheetEvents   // 沒東西可以接，永久鍵＝編號，原樣回傳
+  bundled = bundled || []
+  const taken = new Set(hasIdColumn ? sheetEvents.map(x => x.stableId).filter(x => x != null) : [])
 
   const byTitleDate = new Map()
   const byTitle = new Map()
@@ -196,11 +204,12 @@ export function reconcileStableIds(sheetEvents, bundled, { hasIdColumn = false }
     byTitle.set(t, byTitle.has(t) ? null : b)     // 同名兩場以上 → null，不能只靠標題認
   }
 
-  const claimed = new Set()
-  let next = Math.max(0, ...bundled.map(b => Number(b.stableId ?? b.number) || 0))
+  const claimed = new Set(taken)
+  let next = Math.max(0, ...bundled.map(b => Number(b.stableId ?? b.number) || 0), ...taken)
   const idOf = (sid) => `evt-${String(sid).padStart(3, '0')}`
 
   return sheetEvents.map(e => {
+    if (!needs(e)) return e
     const t = titleKey(e.title)
     let hit = byTitleDate.get(`${t}|${e.startDate || ''}`) || byTitle.get(t) || null
     if (hit && claimed.has(hit.stableId ?? hit.number)) hit = null

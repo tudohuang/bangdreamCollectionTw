@@ -299,3 +299,22 @@ test('RSS：MonitoRSS 讀得到圖——description 開頭有 <img>、有 media:
   const cdata = rss.match(/<!\[CDATA\[([\s\S]*?)\]\]>/)[1]
   assert.ok(!cdata.includes(']]>'))
 })
+
+test('伺服器抓 Sheet：最上面插一列，既有場次的 id 不能跟著位移（RSS guid 一換 MonitoRSS 就整批重推）', async () => {
+  const { fetchEvents } = await import('../src/server/publicFeed.js')
+  const { default: bundled } = await import('../src/data/events.json', { with: { type: 'json' } })
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  const head = ['年份', '開始日期', '結束日期', '月份', '地點', '封面', '主辦', '活動名稱'].map(q).join(',')
+  const row = (e) => [e.year, e.startDate, e.endDate, e.month, e.venue, '', '', e.title].map(q).join(',')
+  const [a, b] = bundled
+  const csv = [head, row({ year: 2017, startDate: '2017-01-01', endDate: '2017-01-01', month: 1, title: '插進來的新場次' }), row(a), row(b)].join('\n')
+  const orig = globalThis.fetch
+  globalThis.fetch = async () => new Response(csv, { status: 200 })
+  try {
+    const events = await fetchEvents()
+    const got = (t) => events.find(e => e.title === t)?.id
+    assert.equal(got(a.title), a.id)
+    assert.equal(got(b.title), b.id)
+    assert.ok(!bundled.some(e => e.id === got('插進來的新場次')), '新場次要拿新的永久鍵，不能搶舊的')
+  } finally { globalThis.fetch = orig }
+})
