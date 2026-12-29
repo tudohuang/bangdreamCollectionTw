@@ -7,10 +7,12 @@ import { fetchEvents, buildRss } from '../src/server/publicFeed.js'
 export default async function handler(req, res) {
   const proto = req.headers['x-forwarded-proto'] || 'https'
   const origin = `${proto}://${req.headers.host}`
-  const xml = buildRss(await fetchEvents(), { origin })
+  const only = (req.query || {}).only === 'urgent' ? 'urgent' : ''
+  const xml = buildRss(await fetchEvents(), { origin, only })
   res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8')
   res.setHeader('Access-Control-Allow-Origin', '*')
-  // 閱讀器多半 15–60 分鐘回來一次；CDN 快取 15 分鐘，Sheet 一改最慢 15 分鐘就推得出去
-  res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=86400')
+  // CDN 快取 5 分鐘：緊急情報要快，Sheet 一改最慢 5 分鐘（再加閱讀器自己的輪詢間隔）就推得出去。
+  // stale-while-revalidate 只給 10 分鐘：給一天的話，冷門時段過後第一個來抓的閱讀器會拿到很舊的版本。
+  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600')
   res.status(200).send(xml)
 }

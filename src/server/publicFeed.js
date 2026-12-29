@@ -11,6 +11,7 @@ import { announcedMap } from '../utils/changelog.js'
 import { announcedOf } from '../utils/announce.js'
 import { eventStatus } from '../utils/datetime.js'
 import { isPersonal } from '../utils/bands.js'
+import { urgentEvents } from '../utils/urgency.js'
 
 export async function fetchEvents() {
   if (!SHEET_CSV_URL) return bundled
@@ -107,9 +108,15 @@ export function enclosureOf(e, origin, built = new Set(bundled.map(x => x.id))) 
   return { url: cover, type: IMG_TYPE[ext] || 'image/jpeg' }
 }
 
-export function buildRss(events, { origin, today = taipeiToday() } = {}) {
+// 緊急：Sheet 的「緊急性」設成「非常」、還沒結束的場次。
+// 每一場另外出一則、guid 跟一般那則不同 —— RSS 閱讀器（MonitoRSS）只看 guid 判斷新舊，
+// 已經推過的場次改成緊急，不另出一則就永遠不會再推。排在最前面。
+// only: 'urgent' → 只出緊急那幾則，給另一個要 @everyone 的頻道訂。
+export function buildRss(events, { origin, today = taipeiToday(), only = '' } = {}) {
   const built = new Set(bundled.map(x => x.id))
-  const items = feedItems(events).map(({ event: e, date }) => {
+  const urgent = urgentEvents(events, today).map(event => ({ event, date: '', urgent: true }))
+  const list = only === 'urgent' ? urgent : [...urgent, ...feedItems(events)]
+  const items = list.map(({ event: e, date, urgent: isU }) => {
     const img = enclosureOf(e, origin, built)
     const when = e.startDate ? `${e.startDate}${e.endDate && e.endDate !== e.startDate ? ` – ${e.endDate}` : ''}` : '日期未定'
     const lines = [
@@ -122,9 +129,10 @@ export function buildRss(events, { origin, today = taipeiToday() } = {}) {
     const link = `${origin}/e/${encodeURIComponent(e.id)}`
     return [
       '<item>',
-      `<title>${esc(`${dex(e)} ${e.title || '未命名活動'}`)}</title>`,
+      `<title>${esc(`${isU ? '【緊急】' : ''}${dex(e)} ${e.title || '未命名活動'}`)}</title>`,
       `<link>${esc(link)}</link>`,
-      `<guid isPermaLink="false">${esc(e.id)}@bangdream-tw-collection</guid>`,
+      `<guid isPermaLink="false">${esc(e.id)}${isU ? '-urgent' : ''}@bangdream-tw-collection</guid>`,
+      isU ? '<category>緊急</category>' : '',
       /^\d{4}-\d{2}-\d{2}$/.test(date) && rfc822(date) ? `<pubDate>${rfc822(date)}</pubDate>` : '',
       // description 是 HTML（包 CDATA）：MonitoRSS 這類 Discord bot 會把 <img> 抽成圖、<br> 換成換行；
       // 只吃純文字的閱讀器也看得懂。內文一律先跳脫，CDATA 裡不能出現 ]]>。
@@ -144,9 +152,9 @@ export function buildRss(events, { origin, today = taipeiToday() } = {}) {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">',
     '<channel>',
-    '<title>邦邦來台圖鑑 · 新宣布</title>',
+    `<title>邦邦來台圖鑑 · ${only === 'urgent' ? '緊急情報' : '新宣布'}</title>`,
     `<link>${esc(origin)}/</link>`,
-    `<atom:link href="${esc(origin)}/api/feed" rel="self" type="application/rss+xml"/>`,
+    `<atom:link href="${esc(origin)}/api/feed${only === 'urgent' ? '?only=urgent' : ''}" rel="self" type="application/rss+xml"/>`,
     '<description>BanG Dream! 相關聲優與樂團在台灣的活動，新宣布的場次。</description>',
     '<language>zh-TW</language>',
     '<ttl>60</ttl>',

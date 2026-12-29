@@ -318,3 +318,28 @@ test('伺服器抓 Sheet：最上面插一列，既有場次的 id 不能跟著�
     assert.ok(!bundled.some(e => e.id === got('插進來的新場次')), '新場次要拿新的永久鍵，不能搶舊的')
   } finally { globalThis.fetch = orig }
 })
+
+test('緊急：RSS 另出一則（guid 不同、排最前、標【緊急】），?only=urgent 只有緊急；結束了就不出', () => {
+  const base = ev(904, { startDate: '2027-02-01', title: '普通場' })
+  const hot = ev(905, { startDate: '2027-03-01', title: '要搶票', urgency: '非常', isUrgent: true })
+  const done = ev(906, { startDate: '2026-01-01', title: '辦完了', urgency: '非常', isUrgent: true })
+  const rss = buildRss([base, hot, done], { origin: 'https://x.tw', today: '2026-12-29' })
+  const titles = [...rss.matchAll(/<title>([^<]*)<\/title>/g)].map(m => m[1]).slice(1)
+  assert.equal(titles[0], '【緊急】#905 要搶票')
+  assert.ok(rss.includes('evt-905-urgent@'))
+  assert.ok(!rss.includes('evt-906-urgent@'), '結束的不算緊急')
+  const only = buildRss([base, hot, done], { origin: 'https://x.tw', today: '2026-12-29', only: 'urgent' })
+  assert.equal((only.match(/<item>/g) || []).length, 1)
+  assert.match(only, /邦邦來台圖鑑 · 緊急情報/)
+})
+
+test('推播：已經推過的場次改成緊急要再推一次「緊急」；新場次一出來就緊急只推一則', () => {
+  const a = ev(907, { startDate: '2099-01-01' })
+  const first = diffForNotify(null, [a])
+  const hot = { ...a, urgency: '非常', isUrgent: true }
+  const fresh = ev(908, { startDate: '2099-02-01', urgency: '非常', isUrgent: true })
+  const next = diffForNotify(first.state, [hot, fresh])
+  assert.deepEqual(next.notices.map(n => [n.kind, n.event.id]), [['urgent', 'evt-907'], ['urgent', 'evt-908']])
+  assert.match(formatNotice(next.notices[0]), /^【緊急】/)
+  assert.deepEqual(diffForNotify(next.state, [hot, fresh]).notices, [], '同一場不會一直推')
+})
