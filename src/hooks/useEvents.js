@@ -57,7 +57,21 @@ export function useEvents() {
   useEffect(() => {
     let alive = true
     fetchSheet(() => alive)
-    return () => { alive = false }
+    // 頁面一直開著也要跟上 Sheet：緊急情報不能等使用者自己重新整理。
+    // 只在看得到的時候抓（背景分頁不浪費流量），切回來時若超過 1 分鐘沒抓就馬上補一次。
+    let last = Date.now()
+    const refresh = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 60_000) return
+      last = Date.now()
+      fetchSheet(() => alive)
+    }
+    const timer = setInterval(refresh, 5 * 60_000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      alive = false
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [fetchSheet])
 
   return { events, source, updatedAt, retry: () => fetchSheet() }

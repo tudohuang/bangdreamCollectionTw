@@ -6,7 +6,7 @@ import { coverSrc, coverSources, coverSrcSet } from '../utils/cover.js'
 import { eventStatus, countdownLabel, weekday, STATUS_LABEL } from '../utils/datetime.js'
 import { eventContext, typeTags } from '../utils/context.js'
 import { addToCalendar } from '../utils/ics.js'
-import { isUrgent, URGENT_LABEL } from '../utils/urgency.js'
+import { isUrgent, URGENT_LABEL, urgentNote } from '../utils/urgency.js'
 import { organizersOf } from '../utils/organizers.js'
 import { COORD_KEYS, LAT_KEYS, LNG_KEYS } from '../utils/geo.js'
 import { canonicalVenue } from '../utils/derive.js'
@@ -380,7 +380,7 @@ export default function EventDetail({ event, allEvents = [], attended, onToggleA
                 <Icon n="triangle-exclamation" className="mt-0.5 shrink-0" style={{ color: 'rgb(var(--c-urgent))' }} />
                 <span>
                   <span className="font-bold">這場被標成緊急</span>
-                  ：情報還在動，時間、票務或內容隨時可能變。看到就先確認一次官方公告。
+                  ：{urgentNote(event) || '情報還在動，時間、票務或內容隨時可能變。看到就先確認一次官方公告。'}
                   {event.ticketUrl && (
                     <>
                       {' '}

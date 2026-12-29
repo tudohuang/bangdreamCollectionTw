@@ -343,3 +343,13 @@ test('推播：已經推過的場次改成緊急要再推一次「緊急」；�
   assert.match(formatNotice(next.notices[0]), /^【緊急】/)
   assert.deepEqual(diffForNotify(next.state, [hot, fresh]).notices, [], '同一場不會一直推')
 })
+
+test('緊急說明：Sheet 多一欄「緊急說明」會進 extras，RSS 緊急那則開頭就是這句', async () => {
+  const { urgentNote } = await import('../src/utils/urgency.js')
+  const { parseCsvToEvents } = await import('../src/utils/parseEvents.js')
+  const [e] = parseCsvToEvents('活動名稱,開始日期,緊急性,緊急說明\n要搶票,2027-03-01,非常, 今晚 20:00 抽選 \n')
+  assert.equal(urgentNote(e), '今晚 20:00 抽選')
+  assert.equal(urgentNote({}), '')
+  const rss = buildRss([e], { origin: 'https://x.tw', today: '2026-12-29', only: 'urgent' })
+  assert.match(rss, /CDATA\[(?:<img[^>]*\/><br\/>)?今晚 20:00 抽選<br\/>/)
+})

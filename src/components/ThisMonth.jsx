@@ -3,7 +3,8 @@ import log from '../data/changelog.json' with { type: 'json' }
 import { recentFeed, daysAgoLabel } from '../utils/changelog.js'
 import { eventStatus, countdownLabel, weekday, todayStr } from '../utils/datetime.js'
 import { primaryMeta, isPersonal } from '../utils/bands.js'
-import { isUrgent, URGENT_LABEL } from '../utils/urgency.js'
+import { isUrgent, URGENT_LABEL, urgentEvents } from '../utils/urgency.js'
+import UrgentHero from './UrgentHero.jsx'
 import Cover from './Cover.jsx'
 import AgendaRow, { AgendaList } from './AgendaRow.jsx'
 import Icon from './Icon.jsx'
@@ -66,11 +67,15 @@ export default function ThisMonth({ events, onSelect, onBrowse, going }) {
   const laterTotal = useMemo(() => events.filter(e => e.startDate && e.startDate.slice(0, 7) > nowYm).length, [events, nowYm])
 
   const ahead = thisMonth.filter(e => eventStatus(e, today) !== 'past').length
+  const urgent = useMemo(() => urgentEvents(events, today), [events, today])
   const shown = new Set([...thisMonth, ...later.flatMap(([, l]) => l)].map(e => e.id))
   const recent = fresh.filter(x => !shown.has(x.event.id))
 
   return (
     <div className="max-w-4xl mx-auto">
+      {/* 有緊急場次時它排第一，連「我要去」都要讓位 */}
+      <UrgentHero events={urgent} onSelect={onSelect} today={today} />
+
       {going && <GoingSection events={events} going={going} today={today} onSelect={onSelect} />}
 
       {isNow && recent.length > 0 && (

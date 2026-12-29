@@ -11,7 +11,7 @@ import { announcedMap } from '../utils/changelog.js'
 import { announcedOf } from '../utils/announce.js'
 import { eventStatus } from '../utils/datetime.js'
 import { isPersonal } from '../utils/bands.js'
-import { urgentEvents } from '../utils/urgency.js'
+import { urgentEvents, urgentNote } from '../utils/urgency.js'
 
 export async function fetchEvents() {
   if (!SHEET_CSV_URL) return bundled
@@ -120,6 +120,7 @@ export function buildRss(events, { origin, today = taipeiToday(), only = '' } = 
     const img = enclosureOf(e, origin, built)
     const when = e.startDate ? `${e.startDate}${e.endDate && e.endDate !== e.startDate ? ` – ${e.endDate}` : ''}` : '日期未定'
     const lines = [
+      isU && urgentNote(e),            // 緊急那則開頭先講為什麼緊急（Sheet「緊急說明」欄）
       `${when}${e.venue ? ` · ${e.venue}` : ''}`,
       [...groupsOf(e), ...(e.people || [])].filter(Boolean).join('、'),
       e.organizer && `主辦：${e.organizer}`,

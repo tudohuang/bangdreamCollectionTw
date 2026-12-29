@@ -1,6 +1,6 @@
 import { formatMonthDay } from '../utils/share.js'
 import { countdownLabel, weekday } from '../utils/datetime.js'
-import { URGENT_LABEL } from '../utils/urgency.js'
+import { URGENT_LABEL, urgentNote } from '../utils/urgency.js'
 import Icon from './Icon.jsx'
 
 // 全站緊急橫幅：Sheet 標「緊急性＝非常」且尚未結束的場次，固定在頁首下方，不可關閉
@@ -41,6 +41,7 @@ function UrgentRow({ event, onSelect }) {
       </span>
       <span className="min-w-0 flex-1 truncate text-[14px] font-bold group-hover:underline underline-offset-2">
         {event.title || '未命名活動'}
+        {urgentNote(event) && <span className="font-normal text-white/90">　{urgentNote(event)}</span>}
       </span>
       <span className="shrink-0 hidden sm:inline text-[14px] text-white/85">{when}</span>
       {countdown && (

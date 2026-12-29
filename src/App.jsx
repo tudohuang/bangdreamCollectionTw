@@ -167,10 +167,12 @@ export default function App() {
 
   useEffect(() => {
     const base = '邦邦來台圖鑑'
-    document.title = detailEvent
+    // 有緊急場次時分頁標題前面加【緊急】：分頁一排開著也看得到
+    const flag = urgent.length ? '【緊急】' : ''
+    document.title = flag + (detailEvent
       ? `#${String(detailEvent.number).padStart(3, '0')} ${detailEvent.title}｜${base}`
-      : `${base} · Taiwan BanG Dream! Event Collection`
-  }, [detailEvent])
+      : `${base} · Taiwan BanG Dream! Event Collection`)
+  }, [detailEvent, urgent.length])
 
   useEffect(() => {
     const onKey = (e) => {
