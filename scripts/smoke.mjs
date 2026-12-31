@@ -25,6 +25,7 @@ import events from './src/data/events.json'
 
 import Hero from './src/components/Hero.jsx'
 import ThisMonth from './src/components/ThisMonth.jsx'
+import { NewYearCard, NewYearMoment } from './src/components/NewYear.jsx'
 import ArchivePage from './src/components/ArchivePage.jsx'
 import AppHeader from './src/components/AppHeader.jsx'
 import MonthCalendar from './src/components/MonthCalendar.jsx'
@@ -189,6 +190,8 @@ const onThisDayFixture = (() => {
 
 // 每個案例都要碰到真實資料的分支，不能只 render 空狀態
 export const CASES = [
+  ['NewYearCard', <NewYearCard events={events} attended={new Set()} onSelect={noop} onMe={noop} />, { mayBeEmpty: true }],
+  ['NewYearMoment', <NewYearMoment events={events} />, { mayBeEmpty: true }],
   ['ThisMonth', <ThisMonth events={events} onSelect={noop} onBrowse={noop} />],
   ['ArchivePage(列表)', <ArchivePage events={events} filtered={events} filters={{ ...filters, view: 'list' }} onChange={noop} onReset={noop} onSelect={noop} attended={attended} onToggleAttended={noop} milestones={milestones} />],
   ['ArchivePage(封面)', <ArchivePage events={events} filtered={events} filters={{ ...filters, view: 'cards' }} onChange={noop} onReset={noop} onSelect={noop} attended={attended} onToggleAttended={noop} milestones={milestones} />],

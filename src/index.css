@@ -842,3 +842,11 @@ button, [role="button"], nav {
 .tour-photo-in { animation: photoIn .55s cubic-bezier(.25, 1.4, .5, 1) both; }
 @keyframes photoIn { from { opacity: 0; transform: translateY(-14px) rotate(-9deg) scale(.85); } to { opacity: 1; transform: rotate(-2.5deg); } }
 @media (prefers-reduced-motion: reduce) { .tour-photo-in { animation: none; } }
+
+/* 跨年倒數的數字：每秒彈一下 */
+@keyframes nyPop { from { opacity: 0; transform: scale(1.35); } to { opacity: 1; transform: none; } }
+.ny-pop { animation: nyPop 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+/* 封面牆：一張一張冒出來 */
+@keyframes nyTile { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+.ny-tile { animation: nyTile .5s cubic-bezier(.2, .7, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .ny-pop, .ny-tile { animation: none; } }

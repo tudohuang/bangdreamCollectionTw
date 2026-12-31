@@ -4,6 +4,7 @@ import { useEvents } from './hooks/useEvents.js'
 import { usePulse } from './hooks/usePulse.js'
 import { useSongMeta } from './hooks/useSongMeta.js'
 import { usePlans } from './hooks/usePlans.js'
+import { useNewYear } from './hooks/useNewYear.js'
 
 // 首頁與圖鑑一定會用到的直接進主包，其餘按頁面切開
 import ThisMonth from './components/ThisMonth.jsx'
@@ -20,6 +21,7 @@ import { PageFallback, BottomNav, PullToRefresh, DataStatus, Analytics } from '.
 import { readHash, writeHash } from './utils/url.js'
 import { milestoneMap } from './utils/milestones.js'
 import { rememberSeen } from './utils/lastSeen.js'
+import { todayStr } from './utils/datetime.js'
 import { urgentEvents } from './utils/urgency.js'
 import { getAttended, saveAttended } from './utils/attended.js'
 import { tap, done } from './utils/haptics.js'
@@ -43,6 +45,9 @@ const YearTimeline = lazy(() => import('./components/YearTimeline.jsx'))
 const ChangeLogSection = lazy(() => import('./components/ChangeLogSection.jsx'))
 const Contribute = lazy(() => import('./components/Contribute.jsx'))
 const LivePage = lazy(() => import('./components/LivePage.jsx'))
+// 跨年（12/31–1/3）才會載入的一包
+const NewYearCard = lazy(() => import('./components/NewYear.jsx').then(m => ({ default: m.NewYearCard })))
+const NewYearMoment = lazy(() => import('./components/NewYear.jsx').then(m => ({ default: m.NewYearMoment })))
 const AnnounceLead = lazy(() => import('./components/AnnounceLead.jsx'))
 
 // 主導覽只有四個分頁，各自只負責一件事：
@@ -62,6 +67,12 @@ const STATS_SECTIONS = [StatsPanel, YearTimeline, VenueMap, OtherHalf, AnnounceL
 
 const scrollToTop = () =>
   requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }))
+
+// 自己一個元件：倒數每 0.2 秒對時，不能讓整個 App 跟著重畫
+function NewYear({ as: Part, ...props }) {
+  const on = useNewYear()
+  return on ? <ErrorBoundary silent><Suspense fallback={null}><Part {...props} /></Suspense></ErrorBoundary> : null
+}
 
 export default function App() {
   const { events, source, updatedAt, retry } = useEvents()
@@ -447,7 +458,10 @@ export default function App() {
 
         ) : (
           <>
-            <ErrorBoundary><ThisMonth events={events} onSelect={openDetail} onBrowse={browse} going={plans.going} /></ErrorBoundary>
+            <div className="max-w-4xl mx-auto">
+              <NewYear as={NewYearCard} events={events} attended={attended} onSelect={openDetail} onMe={(y) => browse({ year: String(y) })} />
+            </div>
+            <ErrorBoundary>{/* key：頁面開著跨月時，換成新的那個月 */}<ThisMonth key={todayStr().slice(0, 7)} events={events} onSelect={openDetail} onBrowse={browse} going={plans.going} /></ErrorBoundary>
           </>
         )}
       </main>
@@ -455,6 +469,7 @@ export default function App() {
       <Footer source={source} updatedAt={updatedAt} onRetry={retry} />
       <BottomNav tabs={PAGE_TABS} page={profile || liveId ? null : page} onGo={goPage} />
       <Analytics />
+      <NewYear as={NewYearMoment} events={events} />
 
       {detailEvent && (
         <Suspense fallback={null}>

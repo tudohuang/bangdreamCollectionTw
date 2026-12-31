@@ -12,6 +12,8 @@ export default class ErrorBoundary extends Component {
     console.error('[ErrorBoundary]', error, info)
   }
   render() {
+    // silent：加分用的小東西壞了就不出現，不要在頁面上擺一塊錯誤訊息
+    if (this.state.error && this.props.silent) return null
     if (this.state.error) {
       return (
         <div className="max-w-md mx-auto my-20 glass p-8 text-center">
